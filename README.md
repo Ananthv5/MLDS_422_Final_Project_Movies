@@ -1,5 +1,4 @@
 # MLDS_422_Final_Project_Movies
-# MLDS_422_Final_Project_Movies
  
 A model that predicts a movie's **critic rating (0–100)** before the movie is released, using only information that is available before the first critic or audience review is posted.
  
@@ -27,8 +26,8 @@ MLDS_422_Final_Project_Movies/
 │   │   └── ratings.csv
 │   └── processed/            # Cleaned and model-ready data
 │       ├── movies_combined.csv       # One row per movie, all tables joined
-│       ├── train.csv                 # Movies released before 2010
-│       ├── test.csv                  # Movies released in 2010 or later
+│       ├── train.csv                 # Movies released before 2010 (9,778), with director features
+│       ├── test.csv                  # Movies released in 2010 or later (6,070), with director features
 │       ├── genres_clean.csv          # Genre labels standardized
 │       └── training_df_features.csv  # Training features (Q12 + Q13)
 ├── notebooks/
@@ -87,17 +86,44 @@ Five tables from the database, linked by `movie_id` (and by `director_id` betwee
 - **Directors:** removed 16 duplicate movie–director rows, then attached director names through the bridge table.
 - **Ratings:** removed 30 ratings with no matching movie (IDs 90001–90030) and set 9 audience ratings above 100 to missing.
 - **Genres:** stripped extra spaces and merged spelling variants (`Mystery and Suspense`, `Sci-Fi & Fantasy`, `kids & family`), which left 21 genres.
-- **Combining:** collapsed directors and genres to one row per movie, then left-joined everything onto `movies`. The row count stayed at 16,663 after every join, so no rows were duplicated.
+### Combining the tables into one row per movie
+ 
+The goal is a single table, `movies_combined.csv`, with **one row per movie**. `movies` already has one row per movie, so every other table is joined onto it with a **left join** on `movie_id`. A left join keeps all 16,663 movies, even ones with no director or genre.
+ 
+**Step 1: Bring each table down to one row per movie before joining.** `ratings` already has one row per movie after cleaning, but directors and genres don't:
+ 
+| Table | Rows before | Movies covered | What I did |
+|---|---|---|---|
+| `ratings` (cleaned) | 16,663 | 16,663 | Nothing more needed; `movie_id` is unique |
+| `movie_directors` + `directors` | 18,840 movie–director links | 16,548 | Grouped by `movie_id`: names joined into `director_names`, count kept in `n_directors` |
+| `genres` (cleaned) | 37,210 movie–genre pairs | 16,606 | Grouped by `movie_id`: labels joined into `genres`, count kept in `n_genres` |
+ 
+Without this step a movie would be repeated once for every director × genre combination. For example, a movie with 2 directors and 3 genres would become 6 rows, which would inflate counts and skew averages.
+ 
+**Step 2: Join one table at a time and check the shape after each join.**
+ 
+| Step | Rows | Columns |
+|---|---|---|
+| `movies` (cleaned) | 16,663 | 10 |
+| + ratings | 16,663 | 16 |
+| + directors | 16,663 | 18 |
+| + genres | 16,663 | 20 |
+ 
+The row count never changes, so no movie was duplicated or lost. Only columns were added. In the final table, `movie_id` has no duplicates, every movie has a critic rating, 115 movies have no director listed and 57 have no genre (left as missing).
+ 
+**Step 3: Save.** The combined table is written to `data/processed/movies_combined.csv` with `to_csv` (16,663 rows × 20 columns). The raw files in `data/raw/` are never overwritten.
  
 ## Exploratory analysis (`EDA.ipynb`)
  
-Focused on movies released in theaters before 2010:
+Focused on movies released in theaters before 2010. "Popular" movies are those with more audience reviews than the pre-2010 average.
  
-- Audiences rate popular movies higher than critics do for every MPAA rating except G. The gap is largest for PG-13.
-- G-rated films get the highest average scores from both critics and audiences.
+- Among all pre-2010 movies, the top critic and audience scores go to little-known films with few reviews. Limiting the list to popular movies gives titles that make more sense (for example, *Toy Story 2*, *The Godfather*).
+- PG-13 (42%) and R (32%) make up about three quarters of popular movies.
+- Audiences rate popular movies higher than critics do for every MPAA rating except G. The gap is largest for PG-13 (critics about 49, audiences about 60).
+- G-rated films get the highest average scores from both critics (about 78) and audiences (about 73).
 - Popular releases peak in June and December.
 - Critics rate niche genres (Documentary, Musical & Performing Arts, Western, Cult Movies) highest, while mainstream genres (Comedy, Action & Adventure) are the most common among popular movies.
-- Older films tend to have higher critic ratings.
+- Older films, especially those from before 1980, tend to have higher critic ratings. Critic review counts rise sharply after about 2000.
  
 ## Feature engineering (`Feature_Engineering.ipynb`)
  
@@ -105,7 +131,15 @@ Focused on movies released in theaters before 2010:
  
 **Leakage:** dropped `audience_rating`, `audience_count`, `has_audience_rating` and `critic_count`, because they only exist after reviews are posted.
  
-**Director track record (built without leakage):** `director_avg_rating` is the average critic rating of the director's **earlier** movies only. The data is sorted by date, and `shift()` and `expanding().mean()` exclude the movie itself and anything released later. Directors with no earlier movies get the training average, and `director_history` flags whether a history exists.
+**Director track record (built without leakage):** averaging a director's critic rating over *all* of their movies would include the movie being predicted and movies released after it, which wouldn't be known at prediction time. Instead, `director_avg_rating` is the average critic rating of the director's **earlier** movies only:
+ 
+1. Train and test are stacked together and sorted by theater date, so a 2012 movie can use the director's 2008 movie, but never the other way around.
+2. For each director, `shift()` moves ratings down one row so the movie's own rating is excluded, and `expanding().mean()` averages everything before it.
+3. Movies with no earlier film by the same director get the **training** mean (60.28), and `director_history` = 0 flags them. 53% of training movies and 46% of test movies have a history.
+ 
+The grouping uses the `director_names` string, so a movie with several directors is matched only to earlier films by the same set of directors.
+ 
+`train.csv` and `test.csv` are saved after this step, so they contain `director_avg_rating` and `director_history` and don't contain the leaky columns.
  
 **Features:**
  
@@ -151,3 +185,4 @@ All models are scored on the test set (movies from 2010 on).
 ## License
  
 MIT License. See [LICENSE](LICENSE).
+ 

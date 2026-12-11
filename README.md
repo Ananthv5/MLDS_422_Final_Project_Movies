@@ -1,5 +1,4 @@
 # MLDS_422_Final_Project_Movies
-# MLDS_422_Final_Project_Movies
  
 A model that predicts a movie's **critic rating (0–100)** before the movie is released, using only information that is available before the first critic or audience review is posted.
  

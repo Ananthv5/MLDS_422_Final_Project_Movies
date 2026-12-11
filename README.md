@@ -187,7 +187,7 @@ All models are scored on the test set (movies from 2010 on).
 * Issue I received: https://github.com/Ananthv5/MLDS_422_Final_Project_Movies/issues/13
 * Pull request I received: (https://github.com/Ananthv5/MLDS_422_Final_Project_Movies/pull/14)
 * Issue I gave: https://github.com/ayushtharval2027/mlds-422-hw-final/issues/1
-* Pull request I gave: https://github.com/Ananthv5/MLDS_422_Final_Project_Movies/pull/14
+* Pull request I gave: https://github.com/ayushtharval2027/mlds-422-hw-final/pulls
  
 ## License
  

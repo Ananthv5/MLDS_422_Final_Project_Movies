@@ -181,6 +181,13 @@ All models are scored on the test set (movies from 2010 on).
 1. **Better director features:** give each director in a multi-director movie their own history, add a count of the director's previous films, and use the `movie_info` synopsis as text features (TF-IDF).
 2. **Release year and non-linear effects:** add `release_year` and add interaction terms.
 3. **Hindsight labels and regularization:** test the model without labels like "Classics" and "Cult Movies," which are often assigned after a film is already well regarded. Use Ridge or Lasso regression, tuned with time-based cross-validation.
+
+## Peer Review
+
+* Issue I received: https://github.com/Ananthv5/MLDS_422_Final_Project_Movies/issues/13
+* Pull request I received: (https://github.com/Ananthv5/MLDS_422_Final_Project_Movies/pull/14)
+* Issue I gave: https://github.com/ayushtharval2027/mlds-422-hw-final/issues/1
+* Pull request I gave: https://github.com/Ananthv5/MLDS_422_Final_Project_Movies/pull/14
  
 ## License
  
